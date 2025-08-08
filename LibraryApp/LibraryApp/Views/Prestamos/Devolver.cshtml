@@ -1,0 +1,32 @@
+﻿@model Prestamo
+
+<h2>Registrar Devolución</h2>
+<hr />
+
+<div class="row">
+    <div class="col-md-4">
+        <form asp-action="RegistrarDevolucion">
+            <input type="hidden" asp-for="Id" />
+
+            <div class="form-group">
+                <label class="control-label">Libro</label>
+                <input class="form-control" value="@Model.Libro.Titulo" readonly />
+            </div>
+
+            <div class="form-group">
+                <label class="control-label">Estudiante</label>
+                <input class="form-control" value="@Model.Estudiante" readonly />
+            </div>
+
+            <div class="form-group">
+                <label class="control-label">Fecha de Préstamo</label>
+                <input class="form-control" value="@Model.FechaPrestamo.ToShortDateString()" readonly />
+            </div>
+
+            <div class="form-group mt-3">
+                <input type="submit" value="Confirmar Devolución" class="btn btn-success" />
+                <a asp-action="Index" class="btn btn-secondary">Cancelar</a>
+            </div>
+        </form>
+    </div>
+</div>

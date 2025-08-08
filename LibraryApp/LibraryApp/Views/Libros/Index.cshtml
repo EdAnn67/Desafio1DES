@@ -1,0 +1,76 @@
+﻿@model IEnumerable<LibraryApp.Models.Libro>
+
+@{
+    ViewData["Title"] = "Libros";
+}
+
+<h1>Libros</h1>
+
+<div class="row mb-3">
+    <div class="col-md-6">
+        <div class="input-group">
+            <input type="text" id="searchInput" class="form-control" placeholder="Buscar por título o autor..." />
+            <button id="searchButton" class="btn btn-primary" type="button">
+                <i class="fas fa-search"></i> Buscar
+            </button>
+        </div>
+    </div>
+    <div class="col-md-6 text-end">
+        <a asp-action="Create" class="btn btn-success">
+            <i class="fas fa-plus"></i> Nuevo Libro
+        </a>
+    </div>
+</div>
+
+<div id="librosTable">
+    <partial name="_LibrosTable" model="Model" />
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            // Búsqueda al teclear con retardo de 300ms
+            var searchTimer;
+            $('#searchInput').keyup(function() {
+                clearTimeout(searchTimer);
+                searchTimer = setTimeout(performSearch, 300);
+            });
+
+            // Búsqueda al hacer clic
+            $('#searchButton').click(function() {
+                performSearch();
+            });
+
+            function performSearch() {
+                var searchString = $('#searchInput').val();
+                var $librosTable = $('#librosTable');
+
+                // Mostrar spinner
+                $librosTable.html(`
+                    <div class="text-center my-4">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Cargando...</span>
+                        </div>
+                    </div>
+                `);
+
+                $.ajax({
+                    url: '@Url.Action("Index")',
+                    type: 'GET',
+                    data: { searchString: searchString },
+                    success: function(result) {
+                        $librosTable.html(result);
+                    },
+                    error: function(xhr, status, error) {
+                        $librosTable.html(`
+                            <div class="alert alert-danger">
+                                Error al buscar libros: ${error}
+                            </div>
+                        `);
+                        console.error("Error en búsqueda:", error);
+                    }
+                });
+            }
+        });
+    </script>
+}

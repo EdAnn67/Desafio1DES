@@ -1,0 +1,155 @@
+﻿@model IEnumerable<LibraryApp.Models.Prestamo>
+@{
+    ViewData["Title"] = "Préstamos";
+}
+
+@Html.AntiForgeryToken()
+
+<h1>Listado de Préstamos</h1>
+
+<p>
+    <a asp-action="Create" class="btn btn-primary">Nuevo Préstamo</a>
+</p>
+
+<!-- Modal de Confirmación -->
+<div class="modal fade" id="devolverModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Confirmar Devolución</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>¿Está seguro de registrar la devolución de este libro?</p>
+                <dl class="row">
+                    <dt class="col-sm-3">Libro:</dt>
+                    <dd class="col-sm-9" id="modalLibroTitulo"></dd>
+                    <dt class="col-sm-3">Estudiante:</dt>
+                    <dd class="col-sm-9" id="modalEstudiante"></dd>
+                    <dt class="col-sm-3">Fecha Préstamo:</dt>
+                    <dd class="col-sm-9" id="modalFechaPrestamo"></dd>
+                </dl>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" id="confirmarDevolucion" class="btn btn-success">Confirmar Devolución</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<table class="table">
+    <thead>
+        <tr>
+            <th>@Html.DisplayNameFor(model => model.Libro.Titulo)</th>
+            <th>@Html.DisplayNameFor(model => model.Estudiante)</th>
+            <th>@Html.DisplayNameFor(model => model.FechaPrestamo)</th>
+            <th>@Html.DisplayNameFor(model => model.FechaDevolucion)</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model)
+        {
+            <tr>
+                <td>@Html.DisplayFor(modelItem => item.Libro.Titulo)</td>
+                <td>@Html.DisplayFor(modelItem => item.Estudiante)</td>
+                <td>@item.FechaPrestamo.ToShortDateString()</td>
+                <td class="fecha-devolucion">@(item.FechaDevolucion?.ToShortDateString() ?? "Pendiente")</td>
+                <td class="estado-prestamo">
+                    @if (item.FechaDevolucion.HasValue)
+                    {
+                        <span class="badge bg-success">Devuelto</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-warning text-dark">Prestado</span>
+                    }
+                </td>
+                <td>
+                    <div class="btn-group" role="group">
+                        <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary">Editar</a>
+                        <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-outline-info">Detalles</a>
+                        <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-sm btn-outline-danger">Eliminar</a>
+                        @if (!item.FechaDevolucion.HasValue)
+                        {
+                            <button class="btn btn-sm btn-success btn-devolver"
+                                    data-id="@item.Id"
+                                    data-libro="@item.Libro.Titulo"
+                                    data-estudiante="@item.Estudiante"
+                                    data-fechaprestamo="@item.FechaPrestamo.ToShortDateString()">
+                                Devolver
+                            </button>
+                        }
+                    </div>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@section Scripts {
+    <script>
+        $(document).ready(function(){
+            var prestamoId = 0;
+            var token = $('input[name="__RequestVerificationToken"]').val();
+
+            $('.btn-devolver').click(function(){
+                prestamoId = $(this).data('id');
+                $('#modalLibroTitulo').text($(this).data('libro'));
+                $('#modalEstudiante').text($(this).data('estudiante'));
+                $('#modalFechaPrestamo').text($(this).data('fechaprestamo'));
+                $('#devolverModal').modal('show');
+            });
+
+            $('#confirmarDevolucion').click(function(){
+                $.ajax({
+                    url: '@Url.Action("Devolver", "Prestamos")',
+                    type: 'POST',
+                    data: { id: prestamoId },
+                    headers: {
+                        'RequestVerificationToken': token
+                    },
+                    success: function(response){
+                        if(response.success){
+                            // Actualizar la fila en la tabla
+                            var fila = $(`button[data-id="${prestamoId}"]`).closest('tr');
+                            fila.find('.fecha-devolucion').text(response.fechaDevolucion);
+                            fila.find('.estado-prestamo').html('<span class="badge bg-success">Devuelto</span>');
+                            fila.find('.btn-devolver').remove();
+
+                            // Mostrar notificación
+                            toastr.success(response.message);
+
+                            $('#devolverModal').modal('hide');
+                        } else {
+                            toastr.error(response.message);
+                        }
+                    },
+                    error: function(xhr){
+                        toastr.error("Error al procesar la devolución");
+                        console.error("Error:", xhr.responseText);
+                    }
+                });
+            });
+        });
+
+        // Función para formatear fechas en la tabla
+        function formatearFechas() {
+            $('.fecha-devolucion').each(function() {
+                var fechaTexto = $(this).text();
+                if (fechaTexto !== "Pendiente") {
+                    var fecha = new Date(fechaTexto);
+                    var dia = fecha.getDate().toString().padStart(2, '0');
+                    var mes = (fecha.getMonth() + 1).toString().padStart(2, '0');
+                    var año = fecha.getFullYear();
+                    $(this).text(`${dia}/${mes}/${año}`);
+                }
+            });
+        }
+
+        // Ejecutar al cargar la página
+        formatearFechas();
+    </script>
+}
